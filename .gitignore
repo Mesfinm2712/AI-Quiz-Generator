@@ -1,0 +1,31 @@
+# Python files
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+.env/
+
+# Uploads or generated data
+uploads/
+instance/
+
+# Mac / VS Code junk
+.DS_Store
+.vscode/
+
+# Environment and secrets
+.env
+*.env
+
+# Build files
+*.log
+*.sqlite3
+
+# Byte-compiled files
+*.pyo
+*.pyd
+
+# Cache
+*.cache
+
