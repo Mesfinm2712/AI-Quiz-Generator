@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Quiz Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* Reset & font setup */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #333;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .container {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      padding: 40px 50px;
+      text-align: center;
+      width: 90%;
+      max-width: 500px;
+      animation: floatIn 1s ease forwards;
+      transform: translateY(30px);
+      opacity: 0;
+    }
+
+    @keyframes floatIn {
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    h1 {
+      font-weight: 600;
+      color: #4a4a4a;
+      margin-bottom: 15px;
+      font-size: 2em;
+    }
+
+    p.subtitle {
+      color: #666;
+      font-size: 1em;
+      margin-bottom: 30px;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 20px;
+    }
+
+    label {
+      text-align: left;
+      font-weight: 500;
+      color: #444;
+      margin-bottom: 5px;
+    }
+
+    input[type="file"],
+    input[type="number"] {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      transition: all 0.3s ease;
+      font-size: 1em;
+    }
+
+    input[type="file"]:hover,
+    input[type="number"]:focus {
+      border-color: #764ba2;
+      box-shadow: 0 0 5px rgba(118, 75, 162, 0.3);
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1.1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(118, 75, 162, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    footer {
+      position: absolute;
+      bottom: 10px;
+      font-size: 0.8em;
+      color: rgba(255,255,255,0.8);
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Quiz Generator</h1>
+    <p class="subtitle">Transform your textbook into an interactive quiz — instantly!</p>
+
+    <form action="/" method="POST" enctype="multipart/form-data">
+      <div class="input-group">
+        <label for="pdf_file">Upload your textbook PDF</label>
+        <input type="file" id="pdf_file" name="pdf_file" required>
+      </div>
+
+      <div class="input-group">
+        <label for="num_questions">Number of questions</label>
+        <input type="number" id="num_questions" name="num_questions" min="1" max="50" value="5" required>
+      </div>
+
+      <button type="submit">✨ Generate My Quiz ✨</button>
+    </form>
+  </div>
+
+  <footer>Powered by AI — Making studying smarter</footer>
+</body>
+</html>

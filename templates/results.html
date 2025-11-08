@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Quiz Flashcards</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #333;
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      padding: 40px;
+      width: 100%;
+      max-width: 800px;
+      animation: floatIn 1s ease;
+    }
+
+    @keyframes floatIn {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      text-align: center;
+      color: #4a4a4a;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      background: #eee;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 30px;
+      height: 15px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      width: 0;
+      transition: width 0.4s ease;
+    }
+
+    .card {
+      background: #fafafa;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      padding: 25px;
+      margin-bottom: 25px;
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+    }
+
+    .options {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+
+    .options li {
+      margin: 10px 0;
+    }
+
+    button.option-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 1em;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    button.option-btn:hover:not(:disabled) {
+      background: #f0f0ff;
+      border-color: #764ba2;
+    }
+
+    button.option-btn.correct {
+      background: #d4edda;
+      border-color: #28a745;
+      color: #155724;
+    }
+
+    button.option-btn.wrong {
+      background: #f8d7da;
+      border-color: #dc3545;
+      color: #721c24;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .correct-feedback {
+      color: #28a745;
+    }
+
+    .wrong-feedback {
+      color: #dc3545;
+    }
+
+    .explanation {
+      font-style: italic;
+      color: #555;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .summary {
+      text-align: center;
+      margin-top: 40px;
+      display: none;
+    }
+
+    .summary h2 {
+      font-size: 1.8em;
+      color: #4a4a4a;
+    }
+
+    a.back {
+      display: inline-block;
+      margin-top: 20px;
+      text-decoration: none;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    a.back:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(118, 75, 162, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧠 AI Quiz Flashcards</h1>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+    {% for q in quiz_data %}
+      <div class="card" data-correct="{{ q.correct_answer }}">
+        <h3>{{ loop.index }}. {{ q.question }}</h3>
+        <ul class="options">
+          {% for option in q.options %}
+            <li>
+              <button class="option-btn" onclick="checkAnswer(this, '{{ option }}', '{{ q.correct_answer }}', '{{ q.explanation | escape }}')">
+                {{ option }}
+              </button>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="feedback"></div>
+        <div class="explanation"></div>
+      </div>
+    {% endfor %}
+
+    <div class="summary" id="summary">
+      <h2>🎉 Quiz Complete!</h2>
+      <p id="score-display"></p>
+      <a href="/" class="back">← Generate Another Quiz</a>
+    </div>
+  </div>
+
+  <script>
+    let total = document.querySelectorAll('.card').length;
+    let answered = 0;
+    let correctCount = 0;
+
+    function checkAnswer(button, selected, correct, explanation) {
+      const card = button.closest('.card');
+      const buttons = card.querySelectorAll('.option-btn');
+      const feedback = card.querySelector('.feedback');
+      const expl = card.querySelector('.explanation');
+
+      // Disable all buttons
+      buttons.forEach(btn => btn.disabled = true);
+
+      if (selected === correct) {
+        button.classList.add('correct');
+        feedback.textContent = "✅ Correct!";
+        feedback.className = "feedback correct-feedback";
+        correctCount++;
+      } else {
+        button.classList.add('wrong');
+        feedback.textContent = `❌ Wrong! Correct: ${correct}`;
+        feedback.className = "feedback wrong-feedback";
+
+        // Highlight correct answer
+        buttons.forEach(btn => {
+          if (btn.textContent.trim() === correct.trim()) {
+            btn.classList.add('correct');
+          }
+        });
+      }
+
+      feedback.style.display = "block";
+      expl.textContent = "💡 " + explanation;
+      expl.style.display = "block";
+
+      answered++;
+      updateProgress();
+
+      if (answered === total) showSummary();
+    }
+
+    function updateProgress() {
+      const progress = document.getElementById("progress");
+      const percent = (answered / total) * 100;
+      progress.style.width = percent + "%";
+    }
+
+    function showSummary() {
+      const summary = document.getElementById("summary");
+      const score = document.getElementById("score-display");
+      score.textContent = `You got ${correctCount} out of ${total} correct (${Math.round((correctCount/total)*100)}%)`;
+      summary.style.display = "block";
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
