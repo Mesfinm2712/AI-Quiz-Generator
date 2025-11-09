@@ -177,7 +177,10 @@
         <ul class="options">
           {% for option in q.options %}
             <li>
-              <button class="option-btn" onclick="checkAnswer(this, '{{ option }}', '{{ q.correct_answer }}', '{{ q.explanation | escape }}')">
+              <button class="option-btn"
+                data-option="{{ option }}"
+                data-correct="{{ q.correct_answer }}"
+                data-explanation="{{ q.explanation }}">
                 {{ option }}
               </button>
             </li>
@@ -200,6 +203,16 @@
     let answered = 0;
     let correctCount = 0;
 
+    // Add event listeners dynamically
+    document.querySelectorAll('.option-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        const selected = button.dataset.option;
+        const correct = button.dataset.correct;
+        const explanation = button.dataset.explanation;
+        checkAnswer(button, selected, correct, explanation);
+      });
+    });
+
     function checkAnswer(button, selected, correct, explanation) {
       const card = button.closest('.card');
       const buttons = card.querySelectorAll('.option-btn');
@@ -209,7 +222,7 @@
       // Disable all buttons
       buttons.forEach(btn => btn.disabled = true);
 
-      if (selected === correct) {
+      if (selected.trim() === correct.trim()) {
         button.classList.add('correct');
         feedback.textContent = "✅ Correct!";
         feedback.className = "feedback correct-feedback";
