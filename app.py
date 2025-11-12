@@ -1,26 +1,45 @@
 import fitz  # PyMuPDF
-import sys
 import os
+import re
+import json
+import random
 from flask import Flask, render_template, request
 from dotenv import load_dotenv
 from openai import OpenAI
-import json
-import re
-import random
 
-load_dotenv()  # Load environment variables from .env
+load_dotenv() # Load environment variables from .env
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = "uploads"
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-# The API Key is hidden as an environment variable for security concerns.
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
+def extract_text_from_pdf(pdf_path):
+    """Extract text from all pages of the PDF."""
+    doc = fitz.open(pdf_path)
+    text = ""
+    for page in doc:
+        text += page.get_text()
+    return text
+
+
+def chunk_text(text, chunk_size=1000):
+    """Split text into manageable chunks for the AI model."""
+    words = text.split()
+    chunks = []
+    for i in range(0, len(words), chunk_size):
+        chunks.append(" ".join(words[i:i + chunk_size]))
+    return chunks
+
+
 def generate_mcq(text_chunk, num_questions=3):
+    """Generate multiple-choice questions from a text chunk."""
     prompt = f"""
     Generate {num_questions} multiple-choice questions based on this text.
-    Make sure the questions test conceptual understanding rather than memorization.
-    Include one correct answer and three plausible distractors.
+    Focus on conceptual understanding rather than memorization.
+    Each question should include one correct answer, three plausible distractors,
+    and a short explanation.
+
     Return ONLY valid JSON (no markdown, no commentary) in this structure:
 
     [
@@ -35,78 +54,91 @@ def generate_mcq(text_chunk, num_questions=3):
     Text: {text_chunk}
     """
 
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.7
-    )
-
-    content = response.choices[0].message.content.strip()
-
-    # Remove ```json wrappers if present
-    content = re.sub(r"^```(?:json)?|```$", "", content.strip(), flags=re.MULTILINE).strip()
-
     try:
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.7
+        )
+
+        content = response.choices[0].message.content.strip()
+        # Remove ```json wrappers if present
+        content = re.sub(r"^```(?:json)?|```$", "", content.strip(), flags=re.MULTILINE).strip()
         return json.loads(content)
     except json.JSONDecodeError as e:
         print("⚠️ JSON parse error:", e)
         print("Raw model output:\n", content)
         return []
+    except Exception as e:
+        print("⚠️ API error:", e)
+        return []
 
-# Break down the text into chunks. This is easier for the AI model to understand and parse the information
-def chunk_text(text, chunk_size=2000):
-    words = text.split()
-    chunks = []
-    for i in range(0, len(words), chunk_size):
-        chunks.append(" ".join(words[i:i+chunk_size]))
-    return chunks
 
-# Open pdf to extract the text from it
-def extract_text_from_pdf(pdf_path):
-    doc = fitz.open(pdf_path)
-    text = ""
-    for page in doc:
-        text += page.get_text()
-    return text
-
+# -----------------------------
+# Flask Routes
+# -----------------------------
 
 @app.route("/", methods=["GET", "POST"])
 def index():
     if request.method == "POST":
         if "pdf_file" not in request.files:
             return "No file uploaded", 400
+
         file = request.files["pdf_file"]
         if file.filename == "":
             return "No selected file", 400
+
         file_path = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
         file.save(file_path)
-        # 🧠 Get number of questions from the form. Defaults to 5.
+
+        # Get requested number of questions
         try:
             num_questions = int(request.form.get("num_questions", 5))
         except ValueError:
             num_questions = 5
+
+        # Limit to 50 max
+        if num_questions > 50:
+            return "❌ Please select 50 or fewer questions.", 400
+
         text = extract_text_from_pdf(file_path)
-        chunks = chunk_text(text)
-        # Distribute questions roughly evenly across chunks
+        chunks = chunk_text(text, chunk_size=1000)
+
+        # Determine how many questions can realistically be generated
+        min_num_questions = 5
+        max_num_questions = len(chunks) * min_num_questions
+
+        message = None
+        if max_num_questions < num_questions:
+            message = (
+                f"Note: The PDF did not have enough material to generate "
+                f"{num_questions} questions. Only {max_num_questions} were created."
+            )
+            num_questions = max_num_questions
+
         quiz_data = []
-        questions_per_chunk = max(1, num_questions // len(chunks))
+        remaining = num_questions
+
+        # Generate in small, safe batches
         for chunk in chunks:
-            mcqs = generate_mcq(chunk, questions_per_chunk)
-            quiz_data.extend(mcqs)
-            if len(quiz_data) >= num_questions:
+            if remaining <= 0:
                 break
-        # Trim to exact requested number
+
+            batch_size = min(5, remaining)
+            mcqs = generate_mcq(chunk, batch_size)
+            quiz_data.extend(mcqs)
+            remaining -= len(mcqs)
+
         quiz_data = quiz_data[:num_questions]
-        # Randomize the questions so that they are not in order
         random.shuffle(quiz_data)
-        # Render the quiz
-        return render_template("results.html", quiz_data=quiz_data)
-    # Render the homepage. This is where the user can select a pdf that has all the source material they would like to use for studying.
+
+        if len(quiz_data) == 0:
+            message = "⚠️ Sorry, no questions could be generated. Try a smaller number or a more detailed PDF."
+
+        # Pass the message to the results template
+        return render_template("results.html", quiz_data=quiz_data, message=message)
+
     return render_template("index.html")
 
-# To run this locally, please do the following:
-# vim .env > OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxx (where xxxx represents your API key)
-# python3 -m pip install python-dotenv
-# python3 app.py (this runs the program locally)
 if __name__ == "__main__":
     app.run(debug=True)
