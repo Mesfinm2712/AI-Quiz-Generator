@@ -11,17 +11,17 @@ def signup():
         password = request.form.get('password')
 
         if not email or not password:
-            flash('Please fill out all fields.')
+            flash('Please fill out all fields.', 'error')
             return redirect(url_for('auth.signup'))
 
         if User.query.filter_by(email=email).first():
-            flash('Email already registered.')
+            flash('Email already registered.', 'error')
             return redirect(url_for('auth.signup'))
 
         user = User(email=email, password_hash=generate_password_hash(password, method='pbkdf2:sha256'))
         db.session.add(user)
         db.session.commit()
-        flash('Account created! Please log in.')
+        flash('Account created! Please log in.', 'success')
         return redirect(url_for('auth.login'))
 
     return render_template('signup.html')
@@ -39,7 +39,7 @@ def login():
             session['user_id'] = user.id
             return redirect(url_for('quiz.index'))
 
-        flash('Invalid credentials')
+        flash('Invalid credentials', 'error')
         return redirect(url_for('auth.login'))
 
     return render_template('login.html')
