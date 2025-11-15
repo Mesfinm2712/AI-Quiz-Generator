@@ -3,4 +3,5 @@ gunicorn
 python-dotenv
 openai
 PyMuPDF
+Flask-SQLAlchemy
 
